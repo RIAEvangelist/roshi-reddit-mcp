@@ -1,0 +1,26 @@
+{
+  "name": "roshi-reddit-mcp",
+  "displayName": "Roshi's Reddit MCP",
+  "version": "0.1.0",
+  "description": "100% local Reddit MCP powered by TWiN's Bridge MV3 — Subreddit Rules & Flair Inspector, Organic Relevance Radar, Posts & Comments, Inbox Messages, Cooldown-Safe Cadence Engine, DPAPI-encrypted Official Reddit OAuth2 API, Offline GDPR Data Export Importer, SHA-256 FTS5 vault, and dry-run-safe Studio dashboard.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-reddit-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-reddit-mcp",
+  "logo": "assets/logo.png",
+  "daemon": {
+    "port": 8813,
+    "hostname": "roshi.reddit.local",
+    "health_path": "/api/v1/health",
+    "args": ["-m", "reddit_mcp.cli", "hosting", "start"]
+  },
+  "suggestedPrompts": [
+    "Connect my signed-in Reddit session via TWiN's Bridge and run reddit_doctor",
+    "Inspect subreddit rules for r/LocalLLaMA and r/mcp before drafting a post",
+    "Scan my Relevance Radar watch rules for active Reddit threads where I can help",
+    "Stage a dry-run preview of a Reddit post and check cooldown & flair requirements",
+    "Open Roshi's Reddit Studio at https://roshi.reddit.local/"
+  ]
+}

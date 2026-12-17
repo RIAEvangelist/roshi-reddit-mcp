@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Surfaces, Rules &amp; Organic Radar — Roshi's Reddit MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="topnav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a class="active" href="surfaces.html">Surfaces &amp; Radar</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+  </div>
+</nav>
+<main>
+  <h1>Surfaces, Subreddit Rules &amp; Organic Radar</h1>
+  <p>Three local-first ingestion paths work seamlessly together: <strong>TWiN's Bridge MV3</strong> (live signed-in browser DOM with zero CDP prompts), optional <strong>DPAPI-encrypted Reddit OAuth2 API</strong>, and the <strong>Offline GDPR Data Export</strong> CSV/ZIP importer.</p>
+  <table>
+    <thead><tr><th>Workflow</th><th>How It Works</th><th>Protection Built In</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Subreddit Rules &amp; Flairs</strong></td><td><code>get_subreddit_rules(subreddit)</code> caches rules, flairs, submission type, min karma, account age, and self-promo clauses.</td><td>Flags missing required flair or disallowed link/media formats before publishing.</td></tr>
+      <tr><td><strong>Organic Relevance Radar</strong></td><td><code>scan_organic_radar</code> scores recent subreddit posts (0–100) by keyword relevance, freshness, velocity, and help-seeking intent.</td><td>Exclusion keyword filtering, zero auto-posting, optional Agent Board &amp; Speech alerts.</td></tr>
+      <tr><td><strong>Drafts &amp; Staggered Cadence</strong></td><td>Stage text/link/media/crosspost/comment drafts and plan timezone-aware slots across communities.</td><td>Enforces 300-char title limit, media verification, and per-subreddit minimum gap (default 48h).</td></tr>
+      <tr><td><strong>Karma &amp; Traction Analytics</strong></td><td>Per-account karma history, subreddit breakdown, top posts, average upvote ratio, and live self-promo ratio health.</td><td>Respects multi-account isolation and local ignore lists.</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer>
+  <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> · Runs 100% locally on your own hardware.
+</footer>
+</body>
+</html>

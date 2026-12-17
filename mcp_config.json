@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "roshi-reddit-mcp": {
+      "command": "python",
+      "args": [
+        "bootstrap_mcp.py"
+      ]
+    }
+  }
+}

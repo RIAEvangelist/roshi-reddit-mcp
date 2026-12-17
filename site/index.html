@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Roshi's Reddit MCP — Local-First Reddit MCP &amp; Organic Radar</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="topnav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
+  <div class="nav-links">
+    <a class="active" href="index.html">Overview</a>
+    <a href="surfaces.html">Surfaces &amp; Radar</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+  </div>
+</nav>
+<main>
+  <div class="hero"><img src="assets/roshi-reddit-mcp-header.png" alt="Roshi's Reddit MCP Sanctuary Banner" /></div>
+  <h1>Roshi's Reddit MCP</h1>
+  <p>100% local-first Reddit integration powered by <strong>TWiN's Bridge MV3</strong> for <strong>Hermes</strong>, <strong>Antigravity</strong>, <strong>Claude Code</strong>, <strong>OpenAI Codex</strong>, <strong>OpenClaw</strong>, <strong>goose</strong>, <strong>Cline</strong>, <strong>Continue</strong>, and <strong>VS Code</strong>.</p>
+  <div class="notice">
+    <strong>100% Local-First:</strong> Runs exclusively on your own machine, device, or private server — never a cloud SaaS. All DPAPI-encrypted OAuth2 tokens, SQLite FTS5 vaults, subreddit rule caches, drafts, and SHA-256 export bundles stay on hardware you control.
+  </div>
+  <div class="grid">
+    <a class="card" href="surfaces.html"><h3>Subreddit Rules &amp; Organic Radar</h3><p>Inspect community rules, required flairs, self-promo limits, and score relevant discussions (0–100) before drafting.</p></a>
+    <a class="card" href="tools.html"><h3>24 MCP Tools, CLI &amp; Studio</h3><p>Standard MCP (stdio / Streamable HTTP), standalone <code>roshi-reddit-cli</code>, and chromeless PWA at <code>https://roshi.reddit.local/</code>.</p></a>
+    <a class="card" href="security.html"><h3>Anti-Spam &amp; CLI-Locked Policy</h3><p>Mandatory <code>dry_run=True</code> previews, per-subreddit cooldowns, 10:1 self-promo checks, and read-only Intranet QR sharing.</p></a>
+  </div>
+  <h2>Quick Install</h2>
+  <pre>git clone https://github.com/RIAEvangelist/roshi-reddit-mcp.git
+cd roshi-reddit-mcp
+pip install -e .
+roshi-reddit-cli doctor</pre>
+</main>
+<footer>
+  <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> ·
+  <a href="https://pypi.org/project/roshi-reddit-mcp/">PyPI</a> ·
+  <a href="https://registry.modelcontextprotocol.io/">Official MCP Registry</a> ·
+  <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-reddit-mcp">Glama Directory</a>
+</footer>
+</body>
+</html>

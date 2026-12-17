@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy, Anti-Spam &amp; Security — Roshi's Reddit MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="topnav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="surfaces.html">Surfaces &amp; Radar</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a class="active" href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+  </div>
+</nav>
+<main>
+  <h1>Privacy, Anti-Spam &amp; Cryptographic Integrity</h1>
+  <ul>
+    <li><strong>Mandatory Dry-Run Preview Gate:</strong> <code>submit_reddit_post</code>, <code>comment_on_reddit</code>, <code>send_reddit_dm</code>, and <code>manage_cadence(action="enqueue")</code> default to <code>dry_run=True</code> and require explicit <code>dry_run=False, confirm=True</code>.</li>
+    <li><strong>Anti-Shadowban &amp; Cooldown Protection:</strong> Tracks per-subreddit cooldowns (default 24h), global cooldowns (15m), duplicate URL/title detection, required flairs, and Reddit's 10:1 organic-to-self-promo ratio.</li>
+    <li><strong>DPAPI / Authenticated Secret Storage:</strong> OAuth2 credentials are encrypted via Windows DPAPI (or <code>0600</code> PBKDF2-HMAC-SHA256 on macOS/Linux) under <code>&lt;TWiN/Roshi-MCP&gt;/reddit/state/tokens/</code>. Session cookies (<code>reddit_session</code>, <code>token_v2</code>, <code>loid</code>) are never logged or printed.</li>
+    <li><strong>CLI-Lockable Policy:</strong> Run <code>roshi-reddit-cli policy lock</code> so no AI agent can weaken ignore lists, redaction rules, cooldowns, or <code>read_only_mode</code>.</li>
+    <li><strong>Local-Only Default + Read-Only Intranet QR:</strong> Studio binds to <code>127.0.0.1</code> by default on <code>https://roshi.reddit.local/</code>. Opt-in LAN mode enforces Bearer auth and blocks all host-only mutations from LAN clients.</li>
+  </ul>
+</main>
+<footer>
+  <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> · Runs 100% locally on your own hardware.
+</footer>
+</body>
+</html>

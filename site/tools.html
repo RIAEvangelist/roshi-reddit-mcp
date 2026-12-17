@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCP Tools &amp; CLI — Roshi's Reddit MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="topnav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="surfaces.html">Surfaces &amp; Radar</a>
+    <a class="active" href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+  </div>
+</nav>
+<main>
+  <h1>MCP Tools, Standalone CLI &amp; Hermes Integration</h1>
+  <p>Every capability is exposed over standard <strong>MCP</strong> (<code>stdio</code> &amp; Streamable HTTP), standalone <code>roshi-reddit-cli</code>, and the Studio REST API at <code>https://roshi.reddit.local/api/v1/*</code> so Hermes, OpenClaw, goose, Cline, Continue, VS Code, Antigravity, Claude Code, and Codex work identically.</p>
+  <h2>Core MCP Tool Groups</h2>
+  <ul>
+    <li><strong>Diagnostics &amp; Auth:</strong> <code>reddit_doctor</code>, <code>list_accounts</code>, <code>connect_reddit_browser</code>, <code>store_reddit_api_credentials</code>, <code>verify_reddit_api_account</code></li>
+    <li><strong>Rules, Radar &amp; Safety:</strong> <code>get_subreddit_rules</code>, <code>list_subreddits</code>, <code>scan_organic_radar</code>, <code>list_radar_opportunities</code>, <code>check_posting_safety</code>, <code>manage_watch_rules</code></li>
+    <li><strong>Dry-Run-Safe Publishing &amp; Planning:</strong> <code>manage_drafts</code>, <code>manage_cadence</code>, <code>submit_reddit_post</code>, <code>comment_on_reddit</code>, <code>send_reddit_dm</code></li>
+    <li><strong>Vault, Analytics &amp; Hosting:</strong> <code>sync_reddit_surface</code>, <code>search_reddit_vault</code>, <code>list_posts</code>, <code>list_comments</code>, <code>list_messages</code>, <code>list_saved_items</code>, <code>get_analytics_summary</code>, <code>import_reddit_gdpr_export</code>, <code>export_reddit_archive</code>, <code>manage_privacy_policy</code>, <code>manage_hosting</code>, <code>open_dashboard</code></li>
+  </ul>
+  <h2>CLI Quick Reference</h2>
+  <pre>roshi-reddit-cli doctor
+roshi-reddit-cli rules LocalLLaMA
+roshi-reddit-cli radar --subreddits LocalLLaMA,mcp --keywords "local ai,mcp"
+roshi-reddit-cli safety LocalLLaMA --title "My post" --self-promo
+roshi-reddit-cli import ~/Downloads/reddit-gdpr-export.zip
+roshi-reddit-cli hosting open-dashboard</pre>
+</main>
+<footer>
+  <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> · Runs 100% locally on your own hardware.
+</footer>
+</body>
+</html>
