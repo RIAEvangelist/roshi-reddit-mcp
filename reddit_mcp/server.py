@@ -29,7 +29,7 @@ from .importers import import_reddit_gdpr_export
 from .live_browser import RedditBrowserController, get_browser_diagnostics
 from .policy import load_policy, normalize_subreddit, save_policy
 from .process_identity import apply_current_process_identity
-from .radar import run_enabled_watch_rules, scan_organic_radar
+from .radar import run_enabled_watch_rules, scan_organic_radar as _scan_organic_radar
 from .reddit_api import RedditOAuthClient, has_api_credentials, store_api_credentials
 from .roshi_ecosystem import (
     ensure_service_started_via_server_manager,
@@ -219,7 +219,7 @@ def scan_organic_radar(
 ) -> str:
     """Scan target subreddits for organic, high-relevance discussions and score engagement opportunities (0..100)."""
     return _json(
-        scan_organic_radar(
+        _scan_organic_radar(
             subreddits=subreddits,
             keywords=keywords,
             vault=_VAULT,

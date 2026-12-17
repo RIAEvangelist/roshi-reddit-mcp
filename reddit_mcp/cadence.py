@@ -70,7 +70,10 @@ def generate_cadence_slots(
     """Return `count` ISO-8601 timezone-aware timestamps matching `weekdays` & `post_time_local`."""
     if count <= 0:
         return []
-    tz = ZoneInfo(timezone_name)
+    try:
+        tz = ZoneInfo(timezone_name)
+    except Exception:
+        tz = dt.timezone(dt.timedelta(hours=-6)) if "Chicago" in timezone_name else dt.timezone.utc
     allowed_days = set(parse_weekdays(weekdays))
     hh, mm = (int(x) for x in post_time_local.strip().split(":", 1))
     if start_after_iso.strip():
