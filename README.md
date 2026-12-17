@@ -34,8 +34,15 @@
   <strong>Available On:</strong>
   <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a> ·
   <a href="https://pypi.org/project/roshi-reddit-mcp/">PyPI</a> ·
-  <a href="https://registry.modelcontextprotocol.io/">Official MCP Registry</a> ·
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-reddit-mcp">Official MCP Registry</a> ·
   <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-reddit-mcp">Glama Directory</a>
+</p>
+
+
+<p align="center">
+  <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-reddit-mcp">
+    <img width="380" height="200" src="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-reddit-mcp/badge" alt="Roshi's Reddit MCP on Glama" />
+  </a>
 </p>
 
 > **100% Local-First Notice:** `roshi-reddit-mcp` is designed to be **installed and run locally on your own machine, device, or private server** — never a cloud SaaS. All encrypted OAuth2 tokens, SQLite FTS5 vaults, subreddit rule caches, organic radar hits, drafts, and SHA-256 archive bundles stay strictly on hardware you control (`%LOCALAPPDATA%\TWiN\Roshi-MCP\reddit\` on Windows, `~/Library/Application Support/TWiN/Roshi-MCP/reddit/` on macOS, `~/.local/share/TWiN/Roshi-MCP/reddit/` on Linux). Optional Intranet (LAN) Studio access is strictly opt-in, read-only for LAN clients, with Bearer authentication and offline QR pairing.

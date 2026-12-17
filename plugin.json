@@ -14,7 +14,12 @@
     "port": 8813,
     "hostname": "roshi.reddit.local",
     "health_path": "/api/v1/health",
-    "args": ["-m", "reddit_mcp.cli", "hosting", "start"]
+    "args": [
+      "-m",
+      "reddit_mcp.cli",
+      "hosting",
+      "start"
+    ]
   },
   "suggestedPrompts": [
     "Connect my signed-in Reddit session via TWiN's Bridge and run reddit_doctor",
