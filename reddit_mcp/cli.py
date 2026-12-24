@@ -91,9 +91,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cad.add_argument("action", choices=["list", "plan"])
     p_cad.add_argument("--slug", default="")
 
-    p_watch = sub.add_parser("watch", help="List or run enabled watch rules")
-    p_watch.add_argument("action", choices=["list", "run"], default="list")
+    p_watch = sub.add_parser("watch", help="List, run, or delta-probe enabled watch rules")
+    p_watch.add_argument("action", choices=["list", "run", "probe"], default="list", nargs="?")
     p_watch.add_argument("--vault-only", action="store_true")
+    p_watch.add_argument("--account-id", default="")
+    p_watch.add_argument("--subreddit", default="")
+    p_watch.add_argument("--limit", type=int, default=50)
+    p_watch.add_argument("--force", action="store_true")
 
     p_pol = sub.add_parser("policy", help="Inspect, lock, or unlock the local Reddit privacy policy")
     p_pol.add_argument("action", choices=["status", "lock", "unlock", "read-only-on", "read-only-off"])
@@ -211,6 +215,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "watch":
         if args.action == "list":
             _print_json({"watch_rules": vault.list_watch_rules()})
+        elif args.action == "probe":
+            _print_json(
+                vault.delta_probe_vault(
+                    account_id=args.account_id or None,
+                    subreddit=args.subreddit or None,
+                    limit=args.limit,
+                    force=bool(args.force),
+                )
+            )
         else:
             _print_json(run_enabled_watch_rules(vault, api_client=api, browser_controller=browser, use_vault_only=args.vault_only))
         return 0

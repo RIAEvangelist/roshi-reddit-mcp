@@ -28,6 +28,18 @@ from typing import Any
 
 from .config import ensure_private_dir, get_default_config_dir, get_default_exports_dir, get_default_vault_dir
 from .policy import RedditPolicy, load_policy, normalize_subreddit, normalize_username
+from .watch_delta import (
+    compute_item_signature,
+    compute_surface_signature,
+    default_delta_snapshot_path,
+    diff_delta_snapshots,
+    load_delta_snapshots,
+    make_auto_star_meta,
+    maybe_register_emissary_cadence,
+    maybe_star_conversation,
+    save_delta_snapshots,
+    should_unstar_for_rule,
+)
 
 
 def _utc_now() -> str:
@@ -1651,12 +1663,50 @@ class RedditVault:
         enabled: bool = True,
         rule_id: str = "",
         meta: dict[str, Any] | None = None,
+        account_id: str = "",
+        cadence: bool | dict[str, Any] = False,
+        auto_star: bool = False,
+        conversation_id: str | None = None,
     ) -> dict[str, Any]:
         rid = rule_id.strip() or f"wrl_{uuid.uuid4().hex[:10]}"
         subs = [normalize_subreddit(s) for s in subreddits if normalize_subreddit(s)]
         kws = [str(k).strip() for k in keywords if str(k).strip()]
         ex_kws = [str(k).strip() for k in (exclude_keywords or []) if str(k).strip()]
         now = _utc_now()
+        existing_rules = self.list_watch_rules()
+        existing = next((r for r in existing_rules if r["rule_id"] == rid), None)
+        eff_meta: dict[str, Any] = dict((existing or {}).get("meta") or {})
+        if meta:
+            eff_meta.update(meta)
+        if cadence:
+            eff_meta["cadence"] = maybe_register_emissary_cadence(
+                cadence,
+                channel="reddit",
+                label="Reddit",
+                account=account_id or None,
+                target=subs[0] if subs else None,
+                target_flag="--subreddit",
+                rule_name=name,
+            )
+        if auto_star:
+            eff_meta["autoStar"] = make_auto_star_meta(conversation_id)
+        elif existing is not None and isinstance(eff_meta.get("autoStar"), dict):
+            ameta = dict(eff_meta["autoStar"])
+            was_enabled = bool(existing.get("enabled", True))
+            if was_enabled and not enabled:
+                unstar_cid = should_unstar_for_rule(existing_rules, {**existing, "enabled": False})
+                if unstar_cid:
+                    maybe_star_conversation(unstar_cid, starred=False)
+                    ameta["status"] = "unstarred"
+                    ameta["autoStarred"] = False
+                    eff_meta["autoStar"] = ameta
+            elif not was_enabled and enabled and ameta.get("enabled") and ameta.get("conversationId") and ameta.get("status") != "starred":
+                s_res = maybe_star_conversation(str(ameta["conversationId"]), starred=True)
+                if s_res.get("status") == "starred":
+                    ameta["status"] = "starred"
+                    ameta["wasAlreadyStarred"] = bool(s_res.get("was_already_starred", False))
+                    ameta["autoStarred"] = bool(s_res.get("changed", False))
+                    eff_meta["autoStar"] = ameta
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
@@ -1680,7 +1730,7 @@ class RedditVault:
                 (
                     rid, name, json.dumps(subs), json.dumps(kws), json.dumps(ex_kws),
                     int(min_score), float(max_age_hours), int(notify_board), int(notify_speech),
-                    int(enabled), now, json.dumps(meta or {}, default=str),
+                    int(enabled), now, json.dumps(eff_meta, default=str),
                 ),
             )
             row = conn.execute("SELECT * FROM watch_rules WHERE rule_id = ?", (rid,)).fetchone()
@@ -1694,6 +1744,11 @@ class RedditVault:
         d["keywords"] = json.loads(d.pop("keywords_json", "[]") or "[]")
         d["exclude_keywords"] = json.loads(d.pop("exclude_keywords_json", "[]") or "[]")
         d["meta"] = json.loads(d.pop("meta_json", "{}") or "{}")
+        if isinstance(d["meta"], dict):
+            if "cadence" in d["meta"]:
+                d["cadence"] = d["meta"]["cadence"]
+            if "autoStar" in d["meta"]:
+                d["autoStar"] = d["meta"]["autoStar"]
         d["notify_board"] = bool(d.get("notify_board"))
         d["notify_speech"] = bool(d.get("notify_speech"))
         d["enabled"] = bool(d.get("enabled"))
@@ -1705,10 +1760,206 @@ class RedditVault:
             rows = conn.execute(f"SELECT * FROM watch_rules {where} ORDER BY created_at DESC").fetchall()
         return [self._row_to_watch_rule(r) for r in rows]
 
+    def toggle_watch_rule(self, rule_id: str, enabled: bool) -> bool:
+        rules_before = self.list_watch_rules()
+        target = next((r for r in rules_before if r["rule_id"] == rule_id), None)
+        with self._lock, self._connect() as conn:
+            cur = conn.execute("UPDATE watch_rules SET enabled = ? WHERE rule_id = ?", (1 if enabled else 0, rule_id))
+            updated = cur.rowcount > 0
+        if not updated or target is None:
+            return updated
+        meta = dict(target.get("meta") or {})
+        ameta = dict(meta.get("autoStar") or {}) if isinstance(meta.get("autoStar"), dict) else {}
+        if not enabled:
+            unstar_cid = should_unstar_for_rule(rules_before, {**target, "enabled": False})
+            if unstar_cid:
+                maybe_star_conversation(unstar_cid, starred=False)
+                ameta["status"] = "unstarred"
+                ameta["autoStarred"] = False
+                meta["autoStar"] = ameta
+                with self._lock, self._connect() as conn:
+                    conn.execute(
+                        "UPDATE watch_rules SET meta_json = ? WHERE rule_id = ?",
+                        (json.dumps(meta, default=str), rule_id),
+                    )
+        elif (
+            not bool(target.get("enabled", True))
+            and ameta.get("enabled")
+            and ameta.get("conversationId")
+            and ameta.get("status") != "starred"
+        ):
+            s_res = maybe_star_conversation(str(ameta["conversationId"]), starred=True)
+            if s_res.get("status") == "starred":
+                ameta["status"] = "starred"
+                ameta["wasAlreadyStarred"] = bool(s_res.get("was_already_starred", False))
+                ameta["autoStarred"] = bool(s_res.get("changed", False))
+                meta["autoStar"] = ameta
+                with self._lock, self._connect() as conn:
+                    conn.execute(
+                        "UPDATE watch_rules SET meta_json = ? WHERE rule_id = ?",
+                        (json.dumps(meta, default=str), rule_id),
+                    )
+        return updated
+
     def delete_watch_rule(self, rule_id: str) -> bool:
+        rules_before = self.list_watch_rules()
+        removed = next((r for r in rules_before if r["rule_id"] == rule_id), None)
         with self._lock, self._connect() as conn:
             cur = conn.execute("DELETE FROM watch_rules WHERE rule_id = ?", (rule_id,))
-        return cur.rowcount > 0
+            deleted = cur.rowcount > 0
+        if deleted and removed is not None:
+            remaining = [r for r in rules_before if r["rule_id"] != rule_id]
+            unstar_cid = should_unstar_for_rule(remaining, removed)
+            if unstar_cid:
+                maybe_star_conversation(unstar_cid, starred=False)
+        return deleted
+
+    def delta_probe_vault(
+        self,
+        *,
+        account_id: str | None = None,
+        subreddit: str | None = None,
+        limit: int = 50,
+        save_snapshot: bool = True,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """Cheap read-only SHA-256 delta probe across vaulted Reddit messages, comments, posts, and radar."""
+        import time
+
+        t0 = time.monotonic()
+        pol = self._policy()
+        sub = normalize_subreddit(subreddit) if subreddit else None
+        acct = account_id.strip() if account_id and account_id.strip() else None
+        cap = max(1, min(int(limit), 200))
+        scope = "_".join(x for x in (acct or "all", sub or "all") if x)
+        snap_path = default_delta_snapshot_path(self.config_dir, scope)
+        previous = {} if force else load_delta_snapshots(snap_path)
+
+        current: dict[str, dict[str, Any]] = {}
+        surface_groups: dict[str, list[dict[str, Any]]] = {"messages": [], "comments": [], "posts": [], "radar": []}
+        errors: list[dict[str, Any]] = []
+
+        try:
+            for m in self.list_messages(account_id=acct, limit=cap):
+                if sub and normalize_subreddit(m.get("subreddit")) != sub:
+                    continue
+                key = f"msg:{m['message_id']}"
+                sig = compute_item_signature(
+                    m,
+                    ("message_id", "kind", "subreddit", "author", "subject", "body", "is_unread"),
+                )
+                entry = {
+                    "id": key,
+                    "surface": "messages",
+                    "hash": sig,
+                    "label": pol.redact_text(str(m.get("subject") or m.get("kind") or m.get("message_id") or "")),
+                    "sender": str(m.get("author") or ""),
+                    "preview": pol.redact_text(str(m.get("body") or m.get("subject") or ""))[:220],
+                    "timestamp": str(m.get("created_utc") or m.get("updated_at") or ""),
+                }
+                current[key] = entry
+                surface_groups["messages"].append(entry)
+        except Exception as exc:
+            errors.append({"surface": "messages", "error": str(exc)})
+
+        try:
+            for cm in self.list_comments(subreddit=sub, account_id=acct, limit=cap):
+                key = f"comment:{cm['comment_id']}"
+                sig = compute_item_signature(
+                    cm,
+                    ("comment_id", "post_id", "subreddit", "author", "body", "score"),
+                )
+                entry = {
+                    "id": key,
+                    "surface": "comments",
+                    "hash": sig,
+                    "label": f"r/{cm.get('subreddit') or ''}",
+                    "sender": str(cm.get("author") or ""),
+                    "preview": pol.redact_text(str(cm.get("body") or ""))[:220],
+                    "timestamp": str(cm.get("created_utc") or ""),
+                }
+                current[key] = entry
+                surface_groups["comments"].append(entry)
+        except Exception as exc:
+            errors.append({"surface": "comments", "error": str(exc)})
+
+        try:
+            for p in self.list_posts(subreddit=sub, account_id=acct, limit=cap):
+                key = f"post:{p['post_id']}"
+                sig = compute_item_signature(
+                    p,
+                    ("post_id", "subreddit", "author", "title", "body", "score", "num_comments"),
+                )
+                entry = {
+                    "id": key,
+                    "surface": "posts",
+                    "hash": sig,
+                    "label": pol.redact_text(str(p.get("title") or p.get("post_id") or "")),
+                    "sender": str(p.get("author") or ""),
+                    "preview": pol.redact_text(str(p.get("title") or p.get("body") or ""))[:220],
+                    "timestamp": str(p.get("created_utc") or p.get("updated_at") or ""),
+                }
+                current[key] = entry
+                surface_groups["posts"].append(entry)
+        except Exception as exc:
+            errors.append({"surface": "posts", "error": str(exc)})
+
+        try:
+            for op in self.list_radar_opportunities(subreddit=sub, limit=cap):
+                key = f"radar:{op['opportunity_id']}"
+                sig = compute_item_signature(
+                    op,
+                    ("opportunity_id", "subreddit", "post_id", "title", "score", "num_comments", "relevance_score", "status"),
+                )
+                entry = {
+                    "id": key,
+                    "surface": "radar",
+                    "hash": sig,
+                    "label": pol.redact_text(str(op.get("title") or op.get("opportunity_id") or "")),
+                    "sender": str(op.get("author") or ""),
+                    "preview": pol.redact_text(str(op.get("body_excerpt") or op.get("title") or ""))[:220],
+                    "timestamp": str(op.get("created_utc") or ""),
+                }
+                current[key] = entry
+                surface_groups["radar"].append(entry)
+        except Exception as exc:
+            errors.append({"surface": "radar", "error": str(exc)})
+
+        diff = diff_delta_snapshots(previous, current)
+        surface_sigs = {
+            name: compute_surface_signature(items, id_key="id")
+            for name, items in surface_groups.items()
+        }
+        unseen_ids = list(diff["changed_items"][:50])
+        unseen_incoming = [
+            {
+                "id": k,
+                "surface": current[k]["surface"],
+                "label": current[k]["label"],
+                "sender": current[k]["sender"],
+                "preview": current[k]["preview"],
+                "timestamp": current[k]["timestamp"],
+            }
+            for k in unseen_ids
+            if k in current
+        ]
+        if save_snapshot:
+            save_delta_snapshots(snap_path, current)
+        return {
+            "status": "partial" if errors and current else ("error" if errors and not current else "ok"),
+            "checked_at": _utc_now(),
+            "elapsed_seconds": round(time.monotonic() - t0, 3),
+            "checked_items": diff["checked_items"],
+            "skipped_items": diff["skipped_items"],
+            "changed_items": diff["changed_items"],
+            "removed_items": diff["removed_items"],
+            "surface_signatures": surface_sigs,
+            "unseen_incoming": unseen_incoming,
+            "unseen_ids": unseen_ids,
+            "any_changed": diff["any_changed"],
+            "new_activity": diff["new_activity"],
+            "errors": errors,
+        }
 
     def touch_watch_rule(self, rule_id: str) -> None:
         with self._lock, self._connect() as conn:

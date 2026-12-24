@@ -571,8 +571,15 @@ def manage_watch_rules(
     notify_speech: bool = False,
     enabled: bool = True,
     use_vault_only: bool = False,
+    account_id: str = "",
+    subreddit: str = "",
+    cadence: bool | dict[str, Any] = False,
+    auto_star: bool = False,
+    conversation_id: str = "",
+    limit: int = 50,
+    force: bool = False,
 ) -> str:
-    """Create, list, delete, or execute subreddit/keyword Organic Radar watch rules (`list`|`upsert`|`delete`|`run`)."""
+    """Create, list, toggle, delete, run, or delta-probe subreddit/keyword Organic Radar watch rules (`list`|`upsert`|`toggle`|`delete`|`run`|`delta_probe`)."""
     act = (action or "list").strip().lower()
     if act == "list":
         return _json({"watch_rules": _VAULT.list_watch_rules()})
@@ -582,7 +589,7 @@ def manage_watch_rules(
                 "watch_rule": _VAULT.upsert_watch_rule(
                     rule_id=rule_id,
                     name=name or "Subreddit Radar Watch",
-                    subreddits=subreddits or [],
+                    subreddits=subreddits or ([subreddit] if subreddit else []),
                     keywords=keywords or [],
                     exclude_keywords=exclude_keywords,
                     min_score=min_score,
@@ -590,11 +597,26 @@ def manage_watch_rules(
                     notify_board=notify_board,
                     notify_speech=notify_speech,
                     enabled=enabled,
+                    account_id=account_id,
+                    cadence=cadence,
+                    auto_star=auto_star,
+                    conversation_id=conversation_id or None,
                 )
             }
         )
+    if act == "toggle" and rule_id:
+        return _json({"updated": _VAULT.toggle_watch_rule(rule_id, enabled), "rule_id": rule_id})
     if act == "delete":
         return _json({"deleted": _VAULT.delete_watch_rule(rule_id), "rule_id": rule_id})
+    if act == "delta_probe":
+        return _json(
+            _VAULT.delta_probe_vault(
+                account_id=account_id or None,
+                subreddit=subreddit or (subreddits[0] if subreddits else None),
+                limit=limit,
+                force=force,
+            )
+        )
     if act == "run":
         return _json(
             run_enabled_watch_rules(
