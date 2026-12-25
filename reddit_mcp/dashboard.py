@@ -52,7 +52,7 @@ ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 
 STUDIO_HTML = """<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -64,11 +64,29 @@ STUDIO_HTML = """<!DOCTYPE html>
   :root {
     --bg: #08101c; --panel: #0e192c; --panel2: #122139; --border: rgba(212,168,83,.22);
     --gold: #d4a853; --cyan: #38bdf8; --ok: #34d399; --warn: #f59e0b; --err: #fb7185;
-    --text: #e2e8f0; --muted: #94a3b8;
+    --text: #eef4fb; --muted: #b6c5d8;
     --left-w: 256px; --right-w: 312px;
   }
   * { box-sizing: border-box; }
+  html { color-scheme: dark; }
   html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; inset-inline-start: 12px; top: -120px; z-index: 200;
+    padding: 9px 14px; border-radius: 9px; background: #f4d489; color: #08101c;
+    font-weight: 800; text-decoration: none; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  }
+  .skip-link:focus, .skip-link:focus-visible { top: 10px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid #f4d489; outline-offset: 2px;
+  }
+  .lang-select {
+    width: auto; min-width: 96px; padding: 5px 8px; font-size: 12px;
+    background: #07101f; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  }
   body.theater .rail-left, body.theater .rail-right, body.theater .splitter { display: none !important; }
   .app { display: flex; flex-direction: column; height: 100vh; }
   header.topbar {
@@ -134,39 +152,61 @@ STUDIO_HTML = """<!DOCTYPE html>
   .mokugyo-stage img.m-mallet { width: 28px; height: 28px; position: absolute; top: 0; right: 0; transform-origin: bottom right; animation: tapMallet 1.05s ease-in-out infinite; object-fit: contain; }
   @keyframes tapMallet { 0%, 100% { transform: rotate(16deg); } 45% { transform: rotate(-18deg); } }
   /* Install App Modal */
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(4,8,16,.76); display: none; align-items: center; justify-content: center; z-index: 999; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(4,8,16,.76); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
   .modal-backdrop.open { display: flex; }
   .modal { background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 20px; max-width: 420px; width: 92%; }
+  @media (max-width: 960px) {
+    html, body { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
+    .app { height: auto; min-height: 100vh; }
+    header.topbar { flex-wrap: wrap; padding: 10px 12px; }
+    .workspace { flex-direction: column; overflow: visible; }
+    aside.rail-left, aside.rail-right { width: 100%; max-width: 100%; min-width: 0; border: none; border-bottom: 1px solid var(--border); overflow: visible; }
+    .splitter { display: none; }
+    main.stage { padding: 12px; overflow: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#mainStage" id="skipToMain" data-i18n="skip_main">Skip to live Reddit Studio workspace</a>
+<div id="studioLiveStatus" class="sr-only" role="status" aria-live="polite"></div>
 <div class="app">
-  <header class="topbar">
+  <header class="topbar" role="banner">
     <div class="brand">
       <img src="/assets/logo.png" alt="Roshi's Reddit MCP" />
-      <h1>Roshi's Reddit Studio</h1>
+      <h1 data-i18n="studio_title">Roshi's Reddit Studio</h1>
       <span class="ver">v0.1.0</span>
     </div>
     <div class="top-actions">
+      <label for="studioLangSelect" class="sr-only">Language</label>
+      <select id="studioLangSelect" class="lang-select" aria-label="Select studio language">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ar">العربية</option><option value="pt">Português</option><option value="hi">हिन्दी</option>
+      </select>
       <span id="hostingBadge" class="badge local">LOCAL ONLY</span>
-      <button class="btn" onclick="toggleRail('left')" title="Toggle Left Rail">Panels ◀</button>
-      <button class="btn" onclick="toggleRail('right')" title="Toggle Inspector">Inspector ▶</button>
-      <button class="btn" onclick="toggleTheater()" title="Theater Mode (T)">Theater (T)</button>
-      <button class="btn" onclick="toggleFullscreen()" title="Fullscreen (F)">Fullscreen (F)</button>
-      <button id="installAppBtn" class="btn primary" style="display:none" onclick="openInstallModal()">Install App</button>
+      <button type="button" class="btn" id="toggleLeftBtn" aria-expanded="true" aria-controls="railLeft" onclick="toggleRail('left')" title="Toggle Left Rail">Panels ◀</button>
+      <button type="button" class="btn" id="toggleRightBtn" aria-expanded="true" aria-controls="railRight" onclick="toggleRail('right')" title="Toggle Inspector">Inspector ▶</button>
+      <button type="button" class="btn" id="toggleTheaterBtn" aria-pressed="false" onclick="toggleTheater()" title="Theater Mode (T)">Theater (T)</button>
+      <button type="button" class="btn" id="toggleFullscreenBtn" aria-pressed="false" onclick="toggleFullscreen()" title="Fullscreen (F)">Fullscreen (F)</button>
+      <button type="button" id="installAppBtn" class="btn primary" style="display:none" onclick="openInstallModal()">Install App</button>
     </div>
   </header>
 
   <div class="workspace">
-    <aside id="railLeft" class="rail-left">
+    <aside id="railLeft" class="rail-left" aria-label="Studio workspace navigation and safety">
       <div class="muted" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.7px">Studio Views</div>
-      <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview', this)">Overview &amp; Traction</button>
-      <button class="nav-btn" data-tab="rules" onclick="switchTab('rules', this)">Subreddit Rules &amp; Flairs</button>
-      <button class="nav-btn" data-tab="radar" onclick="switchTab('radar', this)">Organic Relevance Radar</button>
-      <button class="nav-btn" data-tab="drafts" onclick="switchTab('drafts', this)">Drafts &amp; Safety Queue</button>
-      <button class="nav-btn" data-tab="cadence" onclick="switchTab('cadence', this)">Cadence Planner</button>
-      <button class="nav-btn" data-tab="vault" onclick="switchTab('vault', this)">SHA-256 FTS5 Vault</button>
-      <button class="nav-btn" data-tab="hosting" onclick="switchTab('hosting', this)">Hosting, LAN QR &amp; Connect</button>
+      <div id="leftTabList" role="tablist" aria-orientation="vertical" aria-label="Studio views">
+        <button id="tab-btn-overview" type="button" role="tab" aria-selected="true" aria-controls="tab-overview" tabindex="0" class="nav-btn active" data-tab="overview" onclick="switchTab('overview', this)">Overview &amp; Traction</button>
+        <button id="tab-btn-rules" type="button" role="tab" aria-selected="false" aria-controls="tab-rules" tabindex="-1" class="nav-btn" data-tab="rules" onclick="switchTab('rules', this)">Subreddit Rules &amp; Flairs</button>
+        <button id="tab-btn-radar" type="button" role="tab" aria-selected="false" aria-controls="tab-radar" tabindex="-1" class="nav-btn" data-tab="radar" onclick="switchTab('radar', this)">Organic Relevance Radar</button>
+        <button id="tab-btn-drafts" type="button" role="tab" aria-selected="false" aria-controls="tab-drafts" tabindex="-1" class="nav-btn" data-tab="drafts" onclick="switchTab('drafts', this)">Drafts &amp; Safety Queue</button>
+        <button id="tab-btn-cadence" type="button" role="tab" aria-selected="false" aria-controls="tab-cadence" tabindex="-1" class="nav-btn" data-tab="cadence" onclick="switchTab('cadence', this)">Cadence Planner</button>
+        <button id="tab-btn-vault" type="button" role="tab" aria-selected="false" aria-controls="tab-vault" tabindex="-1" class="nav-btn" data-tab="vault" onclick="switchTab('vault', this)">SHA-256 FTS5 Vault</button>
+        <button id="tab-btn-hosting" type="button" role="tab" aria-selected="false" aria-controls="tab-hosting" tabindex="-1" class="nav-btn" data-tab="hosting" onclick="switchTab('hosting', this)">Hosting, LAN QR &amp; Connect</button>
+      </div>
 
       <div style="margin-top:16px" class="card">
         <h3>Safety Guardrails</h3>
@@ -174,9 +214,9 @@ STUDIO_HTML = """<!DOCTYPE html>
       </div>
     </aside>
 
-    <div id="splitLeft" class="splitter" title="Drag to resize; double-click to reset"></div>
+    <div id="splitLeft" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize left navigation panel" tabindex="0" title="Drag to resize; double-click to reset"></div>
 
-    <main class="stage">
+    <main id="mainStage" class="stage" tabindex="-1">
       <div id="mokugyoLoader" class="mokugyo-loader">
         <div class="mokugyo-stage">
           <img class="m-drum" src="/assets/mokugyo.png" alt="" />
@@ -188,7 +228,7 @@ STUDIO_HTML = """<!DOCTYPE html>
         </div>
       </div>
 
-      <section id="tab-overview" class="tab-panel">
+      <section id="tab-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-overview">
         <div class="hero"><img src="/assets/roshi-reddit-mcp-header.png" alt="Roshi's Reddit MCP Sanctuary" /></div>
         <div class="grid" id="statsGrid" style="margin-top:12px"></div>
         <div class="card" style="margin-top:12px">
@@ -197,36 +237,42 @@ STUDIO_HTML = """<!DOCTYPE html>
         </div>
       </section>
 
-      <section id="tab-rules" class="tab-panel" style="display:none">
+      <section id="tab-rules" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-rules" style="display:none" hidden>
         <div class="card">
           <h2>Subreddit Rules &amp; Flair Inspector</h2>
           <div class="row" style="margin-bottom:10px">
-            <input id="ruleSubInput" placeholder="e.g. LocalLLaMA, mcp, selfhosted" style="flex:1" />
-            <button class="btn primary" onclick="inspectSubreddit()">Inspect Rules &amp; Flairs</button>
+            <label for="ruleSubInput" class="sr-only">Subreddit name</label>
+            <input id="ruleSubInput" aria-label="Subreddit name" placeholder="e.g. LocalLLaMA, mcp, selfhosted" style="flex:1 1 180px" />
+            <button type="button" class="btn primary" onclick="inspectSubreddit()">Inspect Rules &amp; Flairs</button>
           </div>
           <div id="subredditsList" class="muted">No subreddits cached yet.</div>
         </div>
       </section>
 
-      <section id="tab-radar" class="tab-panel" style="display:none">
+      <section id="tab-radar" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-radar" style="display:none" hidden>
         <div class="card">
           <h2>Organic Relevance Radar</h2>
           <div class="row" style="margin-bottom:10px">
-            <input id="radarSubs" placeholder="Subreddits (comma-separated, e.g. LocalLLaMA,mcp,selfhosted)" style="flex:1" />
-            <input id="radarKws" placeholder="Keywords (comma-separated, e.g. mcp,local ai,benchmark)" style="flex:1" />
-            <button class="btn primary" onclick="runRadarScan()">Scan Radar</button>
+            <label for="radarSubs" class="sr-only">Subreddits list</label>
+            <input id="radarSubs" aria-label="Subreddits list" placeholder="Subreddits (comma-separated, e.g. LocalLLaMA,mcp,selfhosted)" style="flex:1 1 180px" />
+            <label for="radarKws" class="sr-only">Keywords list</label>
+            <input id="radarKws" aria-label="Keywords list" placeholder="Keywords (comma-separated, e.g. mcp,local ai,benchmark)" style="flex:1 1 180px" />
+            <button type="button" class="btn primary" onclick="runRadarScan()">Scan Radar</button>
           </div>
           <div id="radarList" class="muted">Run a radar scan to surface high-relevance organic threads.</div>
         </div>
       </section>
 
-      <section id="tab-drafts" class="tab-panel" style="display:none">
+      <section id="tab-drafts" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-drafts" style="display:none" hidden>
         <div class="card">
           <h2>Stage a Dry-Run-Safe Reddit Draft</h2>
           <div class="row" style="margin-bottom:8px">
-            <input id="draftSub" placeholder="Subreddit (e.g. LocalLLaMA)" />
-            <input id="draftFlair" placeholder="Flair (optional)" />
-            <select id="draftKind">
+            <label for="draftSub" class="sr-only">Subreddit</label>
+            <input id="draftSub" aria-label="Subreddit" placeholder="Subreddit (e.g. LocalLLaMA)" />
+            <label for="draftFlair" class="sr-only">Flair</label>
+            <input id="draftFlair" aria-label="Flair" placeholder="Flair (optional)" />
+            <label for="draftKind" class="sr-only">Post kind</label>
+            <select id="draftKind" aria-label="Post kind">
               <option value="self">Text (self)</option>
               <option value="link">Link</option>
               <option value="image">Image</option>
@@ -236,11 +282,14 @@ STUDIO_HTML = """<!DOCTYPE html>
             </select>
             <label class="muted"><input type="checkbox" id="draftPromo" /> Self-promo</label>
           </div>
-          <input id="draftTitle" placeholder="Post title (<= 300 chars)" style="width:100%;margin-bottom:8px" />
-          <input id="draftUrl" placeholder="Optional link URL" style="width:100%;margin-bottom:8px" />
-          <textarea id="draftBody" placeholder="Draft body (Markdown)..."></textarea>
+          <label for="draftTitle" class="sr-only">Post title</label>
+          <input id="draftTitle" aria-label="Post title" placeholder="Post title (<= 300 chars)" style="width:100%;margin-bottom:8px" />
+          <label for="draftUrl" class="sr-only">Optional link URL</label>
+          <input id="draftUrl" aria-label="Optional link URL" placeholder="Optional link URL" style="width:100%;margin-bottom:8px" />
+          <label for="draftBody" class="sr-only">Draft body</label>
+          <textarea id="draftBody" aria-label="Draft body" placeholder="Draft body (Markdown)..."></textarea>
           <div class="row" style="margin-top:8px">
-            <button class="btn primary" onclick="createDraft()">Stage Draft + Run Safety Check</button>
+            <button type="button" class="btn primary" onclick="createDraft()">Stage Draft + Run Safety Check</button>
           </div>
         </div>
         <div class="card" style="margin-top:12px">
@@ -249,25 +298,26 @@ STUDIO_HTML = """<!DOCTYPE html>
         </div>
       </section>
 
-      <section id="tab-cadence" class="tab-panel" style="display:none">
+      <section id="tab-cadence" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-cadence" style="display:none" hidden>
         <div class="card">
           <h2>Recurring Staggered Cadences</h2>
           <div id="cadenceList" class="muted">No cadences configured yet.</div>
         </div>
       </section>
 
-      <section id="tab-vault" class="tab-panel" style="display:none">
+      <section id="tab-vault" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-vault" style="display:none" hidden>
         <div class="card">
           <h2>SHA-256 SQLite FTS5 Vault Search</h2>
           <div class="row" style="margin-bottom:10px">
-            <input id="searchQuery" placeholder="Search posts, comments, messages, drafts, rules..." style="flex:1" onkeydown="if(event.key==='Enter')searchVault()" />
-            <button class="btn primary" onclick="searchVault()">Search</button>
+            <label for="searchQuery" class="sr-only">Search Reddit vault</label>
+            <input id="searchQuery" aria-label="Search Reddit vault" placeholder="Search posts, comments, messages, drafts, rules..." style="flex:1 1 180px" onkeydown="if(event.key==='Enter')searchVault()" />
+            <button type="button" class="btn primary" onclick="searchVault()">Search</button>
           </div>
           <div id="searchResults" class="muted">Enter a search query above.</div>
         </div>
       </section>
 
-      <section id="tab-hosting" class="tab-panel" style="display:none">
+      <section id="tab-hosting" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-hosting" style="display:none" hidden>
         <div class="card">
           <h2>Hosting, Intranet (LAN) QR &amp; Multi-AI Connect</h2>
           <div id="hostingPanel" class="muted">Loading hosting status...</div>
@@ -285,9 +335,9 @@ STUDIO_HTML = """<!DOCTYPE html>
       </section>
     </main>
 
-    <div id="splitRight" class="splitter" title="Drag to resize; double-click to reset"></div>
+    <div id="splitRight" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize right inspector panel" tabindex="0" title="Drag to resize; double-click to reset"></div>
 
-    <aside id="railRight" class="rail-right">
+    <aside id="railRight" class="rail-right" aria-label="Connected accounts and ecosystem">
       <div class="card">
         <h3>Connected Accounts</h3>
         <div id="accountsPanel" class="muted">No accounts connected yet.</div>
@@ -300,13 +350,13 @@ STUDIO_HTML = """<!DOCTYPE html>
   </div>
 </div>
 
-<div id="installModal" class="modal-backdrop">
+<div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" hidden onclick="if(event.target===this)dismissInstall()">
   <div class="modal">
-    <h2 style="margin-top:0;color:var(--gold)">Install Roshi's Reddit Studio</h2>
+    <h2 id="installModalTitle" style="margin-top:0;color:var(--gold)">Install Roshi's Reddit Studio</h2>
     <p class="muted">Install as a standalone local desktop app on <strong>https://roshi.reddit.local/</strong> with auto-wake support.</p>
     <div class="row" style="justify-content:flex-end;margin-top:14px">
-      <button class="btn" onclick="dismissInstall()">Not now</button>
-      <button class="btn primary" onclick="triggerInstall()">Install Desktop App</button>
+      <button type="button" class="btn" onclick="dismissInstall()">Not now</button>
+      <button type="button" class="btn primary" onclick="triggerInstall()">Install Desktop App</button>
     </div>
   </div>
 </div>
@@ -321,17 +371,46 @@ function setLoading(on, msg) {
   if (msg) document.getElementById('loaderMsg').textContent = msg;
 }
 function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
-  document.getElementById('tab-' + id).style.display = 'block';
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+function switchTab(id, btn, focusTab) {
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    const active = p.id === 'tab-' + id;
+    p.style.display = active ? 'block' : 'none';
+    p.hidden = !active;
+  });
+  document.querySelectorAll('#leftTabList .nav-btn').forEach(b => {
+    const active = b === btn || b.dataset.tab === id;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+    b.setAttribute('tabindex', active ? '0' : '-1');
+    if (active && focusTab) b.focus();
+  });
 }
+(function wireLeftTabs() {
+  const bar = document.getElementById('leftTabList');
+  if (!bar) return;
+  bar.addEventListener('keydown', (e) => {
+    const tabs = Array.from(bar.querySelectorAll('[role="tab"]'));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+    if (nextIdx >= 0) { e.preventDefault(); switchTab(tabs[nextIdx].dataset.tab, tabs[nextIdx], true); }
+  });
+})();
 function toggleRail(side) {
   const el = document.getElementById(side === 'left' ? 'railLeft' : 'railRight');
-  el.classList.toggle('collapsed');
+  const collapsed = el.classList.toggle('collapsed');
+  const b = document.getElementById(side === 'left' ? 'toggleLeftBtn' : 'toggleRightBtn');
+  if (b) b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 }
-function toggleTheater() { document.body.classList.toggle('theater'); }
+function toggleTheater() {
+  const on = document.body.classList.toggle('theater');
+  const b = document.getElementById('toggleTheaterBtn');
+  if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
     document.body.classList.add('theater');
@@ -343,7 +422,20 @@ function toggleFullscreen() {
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) document.body.classList.remove('theater');
 });
+let modalLastFocus = null;
 document.addEventListener('keydown', (e) => {
+  const m = document.getElementById('installModal');
+  if (m && m.classList.contains('open')) {
+    if (e.key === 'Escape') { e.preventDefault(); dismissInstall(); return; }
+    if (e.key === 'Tab') {
+      const f = Array.from(m.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      if (f.length) {
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      }
+      return;
+    }
+  }
   if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) return;
   if (e.key === 't' || e.key === 'T') toggleTheater();
   if (e.key === 'f' || e.key === 'F') toggleFullscreen();
@@ -515,17 +607,86 @@ async function setHosting(action) {
 }
 
 // Origin-guarded PWA install UX
-function openInstallModal() { document.getElementById('installModal').classList.add('open'); }
+function openInstallModal() {
+  const m = document.getElementById('installModal');
+  if (!m) return;
+  modalLastFocus = document.activeElement;
+  m.hidden = false; m.classList.add('open');
+  const f = m.querySelector('button:not([disabled])');
+  if (f) f.focus();
+}
 async function dismissInstall() {
-  document.getElementById('installModal').classList.remove('open');
+  const m = document.getElementById('installModal');
+  if (m) { m.classList.remove('open'); m.hidden = true; }
+  if (modalLastFocus && typeof modalLastFocus.focus === 'function') { try { modalLastFocus.focus(); } catch (_) {} }
+  modalLastFocus = null;
   await api('/api/v1/app/dismiss-install', { method: 'POST' });
 }
 async function triggerInstall() {
   if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
   await api('/api/v1/app/install', { method: 'POST' });
-  document.getElementById('installModal').classList.remove('open');
+  const m = document.getElementById('installModal');
+  if (m) { m.classList.remove('open'); m.hidden = true; }
   document.getElementById('installAppBtn').style.display = 'none';
 }
+
+const STUDIO_LOCALES = ['en','es','fr','de','ja','ko','zh','ar','pt','hi'];
+const STUDIO_I18N = {
+  en: { skip_main: 'Skip to live Reddit Studio workspace', studio_title: "Roshi's Reddit Studio" },
+  es: { skip_main: 'Saltar al espacio de trabajo Reddit', studio_title: 'Estudio Reddit de Roshi' },
+  fr: { skip_main: 'Aller à l’espace de travail Reddit', studio_title: 'Studio Reddit de Roshi' },
+  de: { skip_main: 'Zum Reddit-Arbeitsbereich springen', studio_title: 'Roshis Reddit Studio' },
+  ja: { skip_main: 'Reddit ワークスペースへ移動', studio_title: 'Roshi Reddit スタジオ' },
+  ko: { skip_main: 'Reddit 작업 공간으로 건너뛰기', studio_title: 'Roshi Reddit 스튜디오' },
+  zh: { skip_main: '跳到 Reddit 工作区', studio_title: 'Roshi Reddit 工作室' },
+  ar: { skip_main: 'تخطي إلى مساحة عمل Reddit', studio_title: 'استوديو Reddit من Roshi' },
+  pt: { skip_main: 'Ir para o espaço de trabalho Reddit', studio_title: 'Estúdio Reddit da Roshi' },
+  hi: { skip_main: 'Reddit कार्यक्षेत्र पर जाएं', studio_title: 'Roshi Reddit स्टूडियो' }
+};
+function normStudioLoc(t) {
+  if (!t) return '';
+  const raw = String(t).trim().replace(/_/g, '-');
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+      const b = (new Intl.Locale(raw)).language.toLowerCase();
+      if (STUDIO_LOCALES.includes(b)) return b;
+    }
+  } catch (_) {}
+  const sub = raw.split('-')[0].toLowerCase();
+  return STUDIO_LOCALES.includes(sub) ? sub : '';
+}
+function initStudioLoc() {
+  try { const q = normStudioLoc(new URLSearchParams(window.location.search || '').get('lang')); if (q) return q; } catch (_) {}
+  try { const sv = normStudioLoc(localStorage.getItem('roshi_locale')); if (sv) return sv; } catch (_) {}
+  const arr = [...(Array.isArray(navigator.languages) ? navigator.languages : []), navigator.language].filter(Boolean);
+  for (const tag of arr) { const hit = normStudioLoc(tag); if (hit) return hit; }
+  return 'en';
+}
+function applyStudioLoc(code, announce) {
+  const l = normStudioLoc(code) || 'en';
+  const d = STUDIO_I18N[l] || STUDIO_I18N.en;
+  document.documentElement.lang = l;
+  document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (k && d[k]) el.textContent = d[k];
+  });
+  const sel = document.getElementById('studioLangSelect');
+  if (sel) sel.value = l;
+  if (announce) {
+    const st = document.getElementById('studioLiveStatus');
+    if (st) st.textContent = 'Language switched to ' + l;
+  }
+}
+applyStudioLoc(initStudioLoc(), false);
+const langSel = document.getElementById('studioLangSelect');
+if (langSel) {
+  langSel.addEventListener('change', () => {
+    applyStudioLoc(langSel.value, true);
+    try { localStorage.setItem('roshi_locale', langSel.value); } catch (_) {}
+  });
+}
+
 if (isCanonicalOrigin && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
   window.addEventListener('beforeinstallprompt', (e) => {

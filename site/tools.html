@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,18 +8,29 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="topnav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="surfaces.html">Surfaces &amp; Radar</a>
-    <a class="active" href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="security.html">Privacy &amp; Safety</a>
-    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
-  </div>
-</nav>
-<main>
-  <h1>MCP Tools, Standalone CLI &amp; Hermes Integration</h1>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="topnav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Reddit MCP logo" /> <span>Roshi's Reddit MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ar">العربية</option><option value="pt">Português</option><option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="surfaces.html" data-i18n="nav_surfaces">Surfaces &amp; Radar</a>
+      <a class="active" aria-current="page" href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="security.html" data-i18n="nav_security">Privacy &amp; Safety</a>
+      <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
+<main id="main-content" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
+  <h1 data-i18n="tools_title">MCP Tools, Standalone CLI &amp; Hermes Integration</h1>
   <p>Every capability is exposed over standard <strong>MCP</strong> (<code>stdio</code> &amp; Streamable HTTP), standalone <code>roshi-reddit-cli</code>, and the Studio REST API at <code>https://roshi.reddit.local/api/v1/*</code> so Hermes, OpenClaw, goose, Cline, Continue, VS Code, Antigravity, Claude Code, and Codex work identically.</p>
   <h2>Core MCP Tool Groups</h2>
   <ul>
@@ -29,15 +40,16 @@
     <li><strong>Vault, Analytics &amp; Hosting:</strong> <code>sync_reddit_surface</code>, <code>search_reddit_vault</code>, <code>list_posts</code>, <code>list_comments</code>, <code>list_messages</code>, <code>list_saved_items</code>, <code>get_analytics_summary</code>, <code>import_reddit_gdpr_export</code>, <code>export_reddit_archive</code>, <code>manage_privacy_policy</code>, <code>manage_hosting</code>, <code>open_dashboard</code></li>
   </ul>
   <h2>CLI Quick Reference</h2>
-  <pre>roshi-reddit-cli doctor
+  <pre><code>roshi-reddit-cli doctor
 roshi-reddit-cli rules LocalLLaMA
 roshi-reddit-cli radar --subreddits LocalLLaMA,mcp --keywords "local ai,mcp"
 roshi-reddit-cli safety LocalLLaMA --title "My post" --self-promo
 roshi-reddit-cli import ~/Downloads/reddit-gdpr-export.zip
-roshi-reddit-cli hosting open-dashboard</pre>
+roshi-reddit-cli hosting open-dashboard</code></pre>
 </main>
-<footer>
+<footer role="contentinfo">
   <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> · Runs 100% locally on your own hardware.
 </footer>
+<script src="i18n.js" defer></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,18 +8,29 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="topnav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Reddit MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="surfaces.html">Surfaces &amp; Radar</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a class="active" href="security.html">Privacy &amp; Safety</a>
-    <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
-  </div>
-</nav>
-<main>
-  <h1>Privacy, Anti-Spam &amp; Cryptographic Integrity</h1>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="topnav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Reddit MCP logo" /> <span>Roshi's Reddit MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ar">العربية</option><option value="pt">Português</option><option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="surfaces.html" data-i18n="nav_surfaces">Surfaces &amp; Radar</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a class="active" aria-current="page" href="security.html" data-i18n="nav_security">Privacy &amp; Safety</a>
+      <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
+<main id="main-content" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
+  <h1 data-i18n="security_title">Privacy, Anti-Spam &amp; Cryptographic Integrity</h1>
   <ul>
     <li><strong>Mandatory Dry-Run Preview Gate:</strong> <code>submit_reddit_post</code>, <code>comment_on_reddit</code>, <code>send_reddit_dm</code>, and <code>manage_cadence(action="enqueue")</code> default to <code>dry_run=True</code> and require explicit <code>dry_run=False, confirm=True</code>.</li>
     <li><strong>Anti-Shadowban &amp; Cooldown Protection:</strong> Tracks per-subreddit cooldowns (default 24h), global cooldowns (15m), duplicate URL/title detection, required flairs, and Reddit's 10:1 organic-to-self-promo ratio.</li>
@@ -28,8 +39,9 @@
     <li><strong>Local-Only Default + Read-Only Intranet QR:</strong> Studio binds to <code>127.0.0.1</code> by default on <code>https://roshi.reddit.local/</code>. Opt-in LAN mode enforces Bearer auth and blocks all host-only mutations from LAN clients.</li>
   </ul>
 </main>
-<footer>
+<footer role="contentinfo">
   <a href="https://github.com/RIAEvangelist/roshi-reddit-mcp">GitHub Repository</a> · Runs 100% locally on your own hardware.
 </footer>
+<script src="i18n.js" defer></script>
 </body>
 </html>
